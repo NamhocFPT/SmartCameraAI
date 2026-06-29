@@ -1,0 +1,160 @@
+import { get, post, patch, put } from '../utils/request';
+
+// ============================================================
+// EMPLOYEE APIs (UC-SM-01 ~ UC-SM-03)
+// ============================================================
+
+/**
+ * Get rooms available in a given time range (server-side conflict check)
+ * @param {object} params - { startTime, endTime, minCapacity } (startTime/endTime: ISO8601)
+ */
+export const getAvailableRooms = async (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return await get(`/rooms/available${query ? `?${query}` : ''}`);
+};
+
+/**
+ * @deprecated Backend chưa có endpoint list phòng (GET /rooms). Dùng cho các trang ngoài
+ * phạm vi luồng booking (MeetingDetail.jsx); KHÔNG dùng trong BookMeeting.jsx (xem getAvailableRooms).
+ * @param {object} params - { page, limit }
+ */
+export const getRooms = async (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return await get(`/rooms${query ? `?${query}` : ''}`);
+};
+
+/**
+ * Tìm kiếm/lấy danh sách rút gọn nhân viên nội bộ (dùng cho autocomplete chọn participants)
+ * @param {object} params - { page, limit, search }
+ */
+export const getUsers = async (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return await get(`/users${query ? `?${query}` : ''}`);
+};
+
+/**
+ * Create a new meeting / Book a meeting room
+ * @param {object} data - Meeting booking payload (CreateMeetingDto)
+ */
+export const createMeeting = async (data) => {
+    return await post('/meetings', data);
+};
+
+/**
+ * Tạo cấu hình ghi âm/ghi hình cho cuộc họp (gọi sau khi tạo họp thành công)
+ * @param {string} meetingId
+ * @param {object} data - { enableVideo, enableAudio, consentRequired, ... }
+ */
+export const addRecordingConfig = async (meetingId, data) => {
+    return await post(`/meetings/${meetingId}/recording-config`, data);
+};
+
+/**
+ * Ghi đè toàn bộ chương trình họp (agenda) - atomic replace
+ * @param {string} meetingId
+ * @param {Array<{title: string, plannedDurationMinutes: number, description?: string, ownerId?: string}>} items
+ */
+export const replaceAgendas = async (meetingId, items) => {
+    return await put(`/meetings/${meetingId}/agendas`, { items });
+};
+
+/**
+ * Thêm thành viên nội bộ vào cuộc họp (sau khi tạo họp)
+ * @param {string} meetingId
+ * @param {object} data - { userId, overrideWarnings?, warningToken? }
+ */
+export const addInternalParticipant = async (meetingId, data) => {
+    return await post(`/meetings/${meetingId}/participants/internal`, data);
+};
+
+/**
+ * UC-22: Tra cứu lịch trình cá nhân
+ * @param {object} params - { from, to, view, status }
+ */
+export const getMySchedule = async (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return await get(`/me/schedule${query ? `?${query}` : ''}`);
+};
+
+/**
+ * UC-ACC-07: Xem chi tiết hồ sơ user (self)
+ * @param {number|string} userId
+ */
+export const getUserById = async (userId) => {
+    return await get(`/users/${userId}`);
+};
+
+/**
+ * Lấy hồ sơ công khai của user
+ * @param {number|string} userId
+ */
+export const getUserPublicProfile = async (userId) => {
+    return await get(`/users/${userId}/public-profile`);
+};
+
+/**
+ * UC-AM-12: Cập nhật thông tin cá nhân (self)
+ * @param {object} data - { fullName, phoneNumber, avatarFileId }
+ */
+export const updateSelfProfile = async (data) => {
+    return await patch('/me/profile', data);
+};
+
+/**
+ * UC-AM-13: Đăng ký dữ liệu khuôn mặt và liên kết vào tài khoản người dùng
+ * @param {number|string} userId
+ * @param {object} data - Payload matching backend schema
+ */
+export const registerFaceProfile = async (userId, data) => {
+    return await post(`/users/${userId}/face-profile`, data);
+};
+
+/**
+ * UC-SM-04: Xem chi tiết cuộc họp
+ */
+export const getMeetingById = async (id) => {
+    return await get(`/meetings/${id}`);
+};
+
+/**
+ * UC-SM-02: Chỉnh sửa cuộc họp
+ */
+export const updateMeeting = async (id, data) => {
+    return await patch(`/meetings/${id}`, data);
+};
+
+/**
+ * UC-SM-03: Hủy cuộc họp
+ */
+export const cancelMeeting = async (id, reason = '') => {
+    return await post(`/meetings/${id}/cancel`, { reason });
+};
+
+/**
+ * UC-SM-08: Check-in bằng khuôn mặt vào phòng họp
+ */
+export const checkInMeeting = async (id, data) => {
+    return await post(`/meetings/${id}/check-in`, data);
+};
+
+/**
+ * Bắt đầu cuộc họp (Host action)
+ */
+export const startMeeting = async (id) => {
+    return await post(`/meetings/${id}/start`);
+};
+
+/**
+ * UC-REC-01: Lấy danh sách các bản ghi (recording sessions) của cuộc họp employee tham gia
+ */
+export const getMyRecordings = async (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return await get(`/me/recordings${query ? `?${query}` : ''}`);
+};
+
+/**
+ * Tải xuống bản ghi/tài liệu cuộc họp
+ */
+export const getRecordingDownloadUrl = async (sessionId) => {
+    return await get(`/recordings/${sessionId}/download`);
+};
